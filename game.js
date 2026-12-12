@@ -785,20 +785,6 @@ function moveFairy() {
     return moving;
 }
 
-
-    // Keep fairy inside the cafe
-
-    fairy.position.x = THREE.MathUtils.clamp(
-        fairy.position.x,
-        -8,
-        8
-    );
-
-    fairy.position.z = THREE.MathUtils.clamp(
-        fairy.position.z,
-        -8,
-        8
-    );
 // Animate legs while walking
 
 if (moving) {
