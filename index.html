@@ -4,43 +4,41 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Fairy Bloom Cafe 🌸</title>
-    <link rel="stylesheet" href="style.css">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background: #eadcf7;
+        }
+
+        #game-container {
+            position: fixed;
+            inset: 0;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
 </head>
+
 <body>
 
-    <div id="game-container">
-        <div id="loading-screen">
-            <h1>🌸 Fairy Bloom Cafe 🌸</h1>
-            <p>Preparing your magical cafe...</p>
-        </div>
+    <div id="game-container"></div>
 
-        <div id="game-ui">
-            <div id="top-bar">
-                <div class="game-title">🧚 Fairy Bloom Cafe</div>
-                <div id="coins">💗 Coins: 50</div>
-            </div>
+    <script type="module" src="./game.js"></script>
 
-            <div id="message">Welcome to Fairy Bloom Cafe!</div>
-
-            <div id="bottom-bar">
-                <button data-mode="cafe">🏡 Cafe</button>
-                <button data-mode="bake">🧁 Bake</button>
-                <button data-mode="inventory">🎒 Inventory</button>
-                <button data-mode="decorate">🌷 Decorate</button>
-                <button data-mode="fairy">🧚 Fairy</button>
-                <button data-mode="rooms">🏠 Rooms</button>
-                <button id="save-button">💾 Save</button>
-            </div>
-
-            <div id="camera-controls">
-                <button data-camera="dollhouse">🏡 Dollhouse</button>
-                <button data-camera="first">👀 First Person</button>
-                <button data-camera="third">🧚 Third Person</button>
-            </div>
-        </div>
-    </div>
-
-    <script type="module" src="game.js"></script>
 </body>
 </html>
