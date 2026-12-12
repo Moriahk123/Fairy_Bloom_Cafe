@@ -748,6 +748,10 @@ window.addEventListener("keyup", (event) => {
 let walkTime = 0;
 let fairyMoving = false;
 
+
+let walkTime = 0;
+let fairyMoving = false;
+
 function moveFairy() {
     let moveX = 0;
     let moveZ = 0;
@@ -768,8 +772,40 @@ function moveFairy() {
         fairy.position.x += moveX * moveSpeed;
         fairy.position.z += moveZ * moveSpeed;
 
-        // Face the direction of movement
         fairy.rotation.y = Math.atan2(moveX, moveZ);
+
+        walkTime += 0.14;
+
+        const swing = Math.sin(walkTime) * 0.65;
+
+        fairyLegs[0].rotation.x = swing;
+        fairyLegs[1].rotation.x = -swing;
+
+        fairyArms[0].rotation.x = -swing * 0.7;
+        fairyArms[1].rotation.x = swing * 0.7;
+
+        fairy.position.y =
+            fairyStartY + Math.abs(Math.sin(walkTime * 2)) * 0.045;
+
+    } else {
+        fairyLegs.forEach(leg => {
+            leg.rotation.x = THREE.MathUtils.damp(
+                leg.rotation.x, 0, 10, 1 / 60
+            );
+        });
+
+        fairyArms.forEach(arm => {
+            arm.rotation.x = THREE.MathUtils.damp(
+                arm.rotation.x, 0, 10, 1 / 60
+            );
+        });
+
+        fairy.position.y = THREE.MathUtils.damp(
+            fairy.position.y,
+            fairyStartY,
+            8,
+            1 / 60
+        );
     }
 
     fairy.position.x = THREE.MathUtils.clamp(
@@ -780,25 +816,9 @@ function moveFairy() {
         fairy.position.z, -8, 8
     );
 
-    fairyMoving = moving;
-
     return moving;
 }
 
-// Animate legs while walking
-
-if (moving) {
-    const swing = Math.sin(Date.now() * 0.015) * 0.8;
-
-    fairyLegs[0].rotation.z = swing;
-    fairyLegs[1].rotation.z = -swing;
-
-} else {
-    fairyLegs[0].rotation.x = 0;
-    fairyLegs[1].rotation.x = 0;
-}
-    return moving;
-}
 
 // =====================================
 // 👗 OUTFIT CUSTOMIZATION
