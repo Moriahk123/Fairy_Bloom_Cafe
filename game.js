@@ -769,29 +769,6 @@ function moveFairy() {
         fairy.position.z += moveZ * moveSpeed;
 
         fairy.rotation.y = Math.atan2(moveX, moveZ);
-
-        fairy.position.y =
-            fairyStartY + Math.abs(Math.sin(walkTime * 2)) * 0.045;
-
-    } else {
-        fairyLegs.forEach(leg => {
-            leg.rotation.x = THREE.MathUtils.damp(
-                leg.rotation.x, 0, 10, 1 / 60
-            );
-        });
-
-        fairyArms.forEach(arm => {
-            arm.rotation.x = THREE.MathUtils.damp(
-                arm.rotation.x, 0, 10, 1 / 60
-            );
-        });
-
-        fairy.position.y = THREE.MathUtils.damp(
-            fairy.position.y,
-            fairyStartY,
-            8,
-            1 / 60
-        );
     }
 
     fairy.position.x = THREE.MathUtils.clamp(
@@ -804,7 +781,6 @@ function moveFairy() {
 
     return moving;
 }
-
 
 // =====================================
 // 👗 OUTFIT CUSTOMIZATION
@@ -843,51 +819,52 @@ function animateFairy(time, moving) {
     if (moving) {
         walkTime += 0.14;
 
-        const swing = Math.sin(walkTime) * 0.65;
+        const swing = Math.sin(walkTime) * 0.55;
 
-        // Opposite leg movement
+        // Natural forward and backward leg movement
         fairyLegs[0].rotation.x = swing;
         fairyLegs[1].rotation.x = -swing;
 
-        // Arms swing opposite to legs
-        fairyArms[0].rotation.x = -swing * 0.7;
-        fairyArms[1].rotation.x = swing * 0.7;
-
         // Gentle walking bounce
         fairy.position.y =
-            fairyStartY + Math.abs(Math.sin(walkTime * 2)) * 0.045;
+            fairyStartY + Math.abs(Math.sin(walkTime * 2)) * 0.05;
 
     } else {
-        // Relaxed standing position
+        // Relaxed standing pose
         fairyLegs.forEach(leg => {
             leg.rotation.x = THREE.MathUtils.damp(
                 leg.rotation.x, 0, 10, 1 / 60
             );
         });
 
-        fairyArms.forEach(arm => {
-            arm.rotation.x = THREE.MathUtils.damp(
-                arm.rotation.x, 0, 10, 1 / 60
-            );
-        });
-
-        fairy.position.y = THREE.MathUtils.damp(
-            fairy.position.y,
-            fairyStartY,
-            8,
-            1 / 60
-        );
+        // Gentle magical floating
+        fairy.position.y =
+            fairyStartY + Math.sin(time * 0.002) * 0.08;
     }
 
-    // Wing animation
-    const wingFlap = Math.sin(time * 0.008) * 0.15;
+    // Animated wings
+    const flap = Math.sin(time * 0.008) * 0.18;
 
     wings.forEach((wing, index) => {
         wing.rotation.z =
-            (index === 0 ? -1 : 1) * wingFlap;
+            (index === 0 ? -1 : 1) * flap;
     });
 }
 
+// Animated arms
+if (moving) {
+    fairyArms[0].rotation.x = -0.4;
+    fairyArms[1].rotation.x = 0.4;
+} else {
+    fairyArms.forEach(arm => {
+        arm.rotation.x = THREE.MathUtils.damp(
+            arm.rotation.x,
+            0,
+            8,
+            1 / 60
+        );
+    });
+}
 
 // =====================================
 // 🐰 CUSTOMER CHARACTERS
