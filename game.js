@@ -703,6 +703,63 @@ fairy.position.set(0, 0, 1);
 fairy.rotation.y = Math.PI;
 
 // =====================================
+// 🚶 FAIRY MOVEMENT
+// =====================================
+
+const keys = {};
+
+const moveSpeed = 0.09;
+
+window.addEventListener("keydown", (event) => {
+    keys[event.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", (event) => {
+    keys[event.key.toLowerCase()] = false;
+});
+
+function moveFairy() {
+
+    let moving = false;
+
+    if (keys["w"] || keys["arrowup"]) {
+        fairy.position.z -= moveSpeed;
+        moving = true;
+    }
+
+    if (keys["s"] || keys["arrowdown"]) {
+        fairy.position.z += moveSpeed;
+        moving = true;
+    }
+
+    if (keys["a"] || keys["arrowleft"]) {
+        fairy.position.x -= moveSpeed;
+        moving = true;
+    }
+
+    if (keys["d"] || keys["arrowright"]) {
+        fairy.position.x += moveSpeed;
+        moving = true;
+    }
+
+    // Keep fairy inside the cafe
+
+    fairy.position.x = THREE.MathUtils.clamp(
+        fairy.position.x,
+        -8,
+        8
+    );
+
+    fairy.position.z = THREE.MathUtils.clamp(
+        fairy.position.z,
+        -8,
+        8
+    );
+
+    return moving;
+}
+
+// =====================================
 // 👗 OUTFIT CUSTOMIZATION
 // =====================================
 
@@ -1083,9 +1140,6 @@ window.addEventListener("keydown", (event) => {
     if (event.key === "3") changeOutfit(2);
     if (event.key === "4") changeOutfit(3);
 
-    if (event.key.toLowerCase() === "w") {
-        changeWings();
-    }
 
     if (event.key.toLowerCase() === "s") {
         saveGame();
@@ -1531,10 +1585,12 @@ function animate(time) {
         spawnCustomer();
     }
 
-    animateFairy(time);
-    animateCustomers();
+moveFairy();
 
-    renderer.render(scene, camera);
+animateFairy(time);
+animateCustomers();
+
+renderer.render(scene, camera);
 }
 
 // =====================================
