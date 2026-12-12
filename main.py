@@ -1,701 +1,455 @@
-
 import pygame
-import random
-import math
 import asyncio
+import random
+import json
+import os
+import math
 
 pygame.init()
 
-WIDTH, HEIGHT = 900, 600
+WIDTH, HEIGHT = 1000, 700
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Fairy Bloom Cafe")
-
+pygame.display.set_caption("Fairy Bloom Cafe 🌸")
 clock = pygame.time.Clock()
 
-# COLORS
-PINK = (255, 190, 215)
-LIGHT_PINK = (255, 225, 237)
-DARK_PINK = (220, 120, 165)
-LAVENDER = (220, 205, 255)
-CREAM = (255, 248, 225)
+# Colors
+PINK = (255, 190, 220)
+PALE = (255, 235, 243)
+PURPLE = (190, 160, 230)
+DARK = (120, 75, 110)
 WHITE = (255, 255, 255)
-BROWN = (135, 91, 76)
 GOLD = (255, 215, 100)
-GREEN = (170, 220, 175)
-BLUE = (190, 230, 255)
-PURPLE = (175, 140, 220)
+GREEN = (150, 205, 155)
+BROWN = (150, 105, 85)
 
-font = pygame.font.SysFont("comicsansms", 22)
+font = pygame.font.SysFont("comicsansms", 23)
+big = pygame.font.SysFont("comicsansms", 38, bold=True)
 small = pygame.font.SysFont("comicsansms", 17)
-big = pygame.font.SysFont("comicsansms", 34, bold=True)
 
-# GAME DATA
-coins = 30
-served = 0
-screen_name = "cafe"
+SAVE_FILE = "fairy_bloom_save.json"
 
-products = [
-    "Strawberry Cake",
-    "Vanilla Cupcake",
-    "Strawberry Milkshake",
-    "Pink Cupcake"
-]
+# Game data
+coins = 50
+level = 1
+room = 1
+fairy_outfit = 0
+fairy_wings = 0
 
-product_prices = {
-    "Strawberry Cake": 10,
-    "Vanilla Cupcake": 8,
-    "Strawberry Milkshake": 12,
-    "Pink Cupcake": 8
+inventory = {
+    "strawberries": 5,
+    "milk": 5,
+    "flour": 5,
+    "sugar": 5,
+    "flowers": 3,
+    "cupcakes": 0,
+    "cakes": 0,
+    "milkshakes": 0
 }
 
-selected_product = None
+furniture = []
+customers = []
+orders = []
+baked = False
 
-customer_types = ["Bunny", "Kitten"]
-customer = random.choice(customer_types)
-order = random.choice(products)
+products = [
+    ("Strawberry Cake", "cakes", 25),
+    ("Pink Cupcake", "cupcakes", 12),
+    ("Strawberry Milkshake", "milkshakes", 18)
+]
 
+outfits = [
+    (255, 140, 190),
+    (170, 150, 255),
+    (130, 210, 175),
+    (255, 210, 110)
+]
+
+room_names = ["Flower Cafe", "Fairy Garden", "Bunny Bakery"]
+
+mode = "cafe"
 message = "Welcome to Fairy Bloom Cafe!"
 
-# CUSTOMIZABLE FAIRY
-hair_colors = [BROWN, (255, 180, 100), (180, 120, 200), (80, 60, 100)]
-outfit_colors = [PINK, LAVENDER, GREEN, BLUE]
-wing_colors = [BLUE, LAVENDER, (255, 220, 235), GREEN]
-
-hair_index = 0
-outfit_index = 0
-wing_index = 0
-
-# CAFE DECORATIONS
-flowers = 0
-decorations = []
-shop_level = 1
-
-sparkles = []
-
-for i in range(45):
-    sparkles.append([
-        random.randint(0, WIDTH),
-        random.randint(0, HEIGHT),
-        random.randint(1, 3)
-    ])
-
-
-# DRAWING HELPERS
-def draw_text(text, x, y, color=DARK_PINK, use_font=font):
-    image = use_font.render(str(text), True, color)
+def draw_text(text, x, y, color=DARK, selected_font=font):
+    image = selected_font.render(str(text), True, color)
     screen.blit(image, (x, y))
 
+def save_game():
+    data = {
+        "coins": coins,
+        "level": level,
+        "room": room,
+        "outfit": fairy_outfit,
+        "wings": fairy_wings,
+        "inventory": inventory,
+        "furniture": furniture
+    }
 
-def draw_button(rect, text, color=DARK_PINK):
-    pygame.draw.rect(screen, color, rect, border_radius=15)
-    pygame.draw.rect(screen, WHITE, rect, 2, border_radius=15)
+    with open(SAVE_FILE, "w") as file:
+        json.dump(data, file)
 
-    image = small.render(text, True, WHITE)
-    screen.blit(
-        image,
-        image.get_rect(center=rect.center)
+def load_game():
+    global coins, level, room
+    global fairy_outfit, fairy_wings, inventory, furniture
+
+    if not os.path.exists(SAVE_FILE):
+        return
+
+    try:
+        with open(SAVE_FILE, "r") as file:
+            data = json.load(file)
+
+        coins = data.get("coins", coins)
+        level = data.get("level", level)
+        room = data.get("room", room)
+        fairy_outfit = data.get("outfit", fairy_outfit)
+        fairy_wings = data.get("wings", fairy_wings)
+        inventory.update(data.get("inventory", {}))
+        furniture = data.get("furniture", [])
+
+    except (ValueError, OSError):
+        pass
+
+def iso(x, y):
+    return (
+        WIDTH // 2 + (x-y)*55,
+        340 + (x+y)*27
     )
 
-
-def draw_flower(x, y, size, color=PINK):
-    for angle in range(0, 360, 72):
-        rad = math.radians(angle)
-
-        px = x + math.cos(rad) * size
-        py = y + math.sin(rad) * size
-
-        pygame.draw.circle(
-            screen, color,
-            (int(px), int(py)), size // 2
-        )
-
-    pygame.draw.circle(screen, GOLD, (x, y), size // 2)
-
-
-def draw_sparkles():
-    for sparkle in sparkles:
-        x, y, size = sparkle
-
-        pygame.draw.circle(
-            screen, WHITE,
-            (int(x), int(y)), size
-        )
-
-        sparkle[1] -= 0.5
-
-        if sparkle[1] < 0:
-            sparkle[1] = HEIGHT
-            sparkle[0] = random.randint(0, WIDTH)
-
-
-def draw_background():
-    screen.fill(LIGHT_PINK)
-
-    pygame.draw.rect(
-        screen, LAVENDER,
-        (0, 0, WIDTH, 85)
-    )
-
-    pygame.draw.rect(
-        screen, CREAM,
-        (0, 470, WIDTH, 130)
-    )
-
-    draw_sparkles()
-
-    draw_text(
-        "FAIRY BLOOM CAFE",
-        275, 15, DARK_PINK, big
-    )
-
-    pygame.draw.rect(
-        screen, WHITE,
-        (20, 92, 170, 40),
-        border_radius=12
-    )
-
-    draw_text(f"Coins: {coins}", 35, 99, DARK_PINK)
-
-    pygame.draw.rect(
-        screen, WHITE,
-        (710, 92, 170, 40),
-        border_radius=12
-    )
-
-    draw_text(f"Served: {served}", 725, 99, DARK_PINK)
-
-
-def draw_nav():
-    buttons = [
-        (pygame.Rect(15, 535, 155, 45), "Cafe"),
-        (pygame.Rect(185, 535, 155, 45), "Fairy"),
-        (pygame.Rect(355, 535, 155, 45), "Flowers"),
-        (pygame.Rect(525, 535, 155, 45), "Shop"),
-        (pygame.Rect(695, 535, 190, 45), "Menu")
+def draw_diamond(x, y, color, width=110, height=55):
+    points = [
+        (x, y-height//2),
+        (x+width//2, y),
+        (x, y+height//2),
+        (x-width//2, y)
     ]
+    pygame.draw.polygon(screen, color, points)
+    pygame.draw.polygon(screen, WHITE, points, 2)
 
-    for rect, name in buttons:
-        color = DARK_PINK if screen_name == name.lower() else PURPLE
-        draw_button(rect, name, color)
+def draw_room():
+    screen.fill(PALE)
 
+    # Isometric floor
+    for x in range(-4, 5):
+        for y in range(-3, 5):
+            px, py = iso(x, y)
+            color = (255, 215, 230) if (x+y)%2 else (255, 225, 237)
+            draw_diamond(px, py, color)
 
-# CUSTOMER DRAWING
-def draw_customer():
-    x, y = 680, 280
-
-    if customer == "Bunny":
-        # Bunny ears
-        pygame.draw.ellipse(
-            screen, WHITE, (x - 35, y - 105, 28, 75)
-        )
-        pygame.draw.ellipse(
-            screen, PINK, (x - 29, y - 95, 15, 55)
-        )
-
-        pygame.draw.ellipse(
-            screen, WHITE, (x + 8, y - 105, 28, 75)
-        )
-        pygame.draw.ellipse(
-            screen, PINK, (x + 14, y - 95, 15, 55)
-        )
-
-    else:
-        # Kitten ears
-        pygame.draw.polygon(
-            screen, WHITE,
-            [(x - 40, y - 30), (x - 35, y - 105),
-             (x + 5, y - 45)]
-        )
-
-        pygame.draw.polygon(
-            screen, WHITE,
-            [(x + 5, y - 45), (x + 45, y - 105),
-             (x + 40, y - 30)]
-        )
-
-        pygame.draw.polygon(
-            screen, PINK,
-            [(x - 32, y - 48), (x - 32, y - 88),
-             (x - 5, y - 48)]
-        )
-
-        pygame.draw.polygon(
-            screen, PINK,
-            [(x + 12, y - 48), (x + 38, y - 88),
-             (x + 34, y - 48)]
-        )
-
-    # Head and body
-    pygame.draw.ellipse(
-        screen, LAVENDER,
-        (x - 48, y + 15, 96, 115)
-    )
-
-    pygame.draw.circle(
-        screen, WHITE, (x, y), 45
-    )
-
-    # Eyes
-    pygame.draw.circle(screen, BROWN, (x - 15, y - 3), 4)
-    pygame.draw.circle(screen, BROWN, (x + 15, y - 3), 4)
-
-    # Nose
-    pygame.draw.circle(screen, PINK, (x, y + 12), 6)
-
-    draw_flower(x + 32, y - 32, 10)
-
-
-# FAIRY DRAWING
-def draw_fairy():
-    x, y = 450, 300
-
-    hair = hair_colors[hair_index]
-    outfit = outfit_colors[outfit_index]
-    wings = wing_colors[wing_index]
-
-    # Wings
-    pygame.draw.ellipse(
-        screen, wings,
-        (x - 95, y - 40, 85, 115)
-    )
-
-    pygame.draw.ellipse(
-        screen, wings,
-        (x + 10, y - 40, 85, 115)
-    )
-
-    # Body and dress
+    # Walls
     pygame.draw.polygon(
-        screen, outfit,
-        [(x - 25, y + 10),
-         (x + 25, y + 10),
-         (x + 55, y + 100),
-         (x - 55, y + 100)]
+        screen, (220, 190, 230),
+        [(225, 120), (500, 20), (775, 120), (500, 235)]
     )
 
-    # Face
-    pygame.draw.circle(
-        screen, (255, 220, 190),
-        (x, y - 35), 35
+    pygame.draw.polygon(
+        screen, (190, 155, 205),
+        [(225, 120), (500, 235), (500, 310), (225, 195)]
     )
 
-    # Hair
-    pygame.draw.circle(
-        screen, hair,
-        (x, y - 55), 36
+    pygame.draw.polygon(
+        screen, (205, 175, 220),
+        [(500, 235), (775, 120), (775, 195), (500, 310)]
     )
-
-    pygame.draw.rect(
-        screen, (255, 220, 190),
-        (x - 28, y - 40, 56, 35)
-    )
-
-    pygame.draw.circle(screen, hair, (x - 25, y - 45), 15)
-    pygame.draw.circle(screen, hair, (x + 25, y - 45), 15)
-
-    # Eyes
-    pygame.draw.circle(screen, BROWN, (x - 12, y - 32), 3)
-    pygame.draw.circle(screen, BROWN, (x + 12, y - 32), 3)
-
-    # Smile
-    pygame.draw.arc(
-        screen, DARK_PINK,
-        (x - 10, y - 25, 20, 15),
-        0, math.pi, 2
-    )
-
-    draw_flower(x + 27, y - 62, 12)
-
-
-# CAFE
-def draw_cafe():
-    draw_background()
 
     # Counter
-    pygame.draw.rect(
-        screen, DARK_PINK,
-        (200, 370, 680, 90),
-        border_radius=18
+    pygame.draw.polygon(
+        screen, DARK,
+        [(370, 375), (550, 315), (690, 375), (510, 440)]
     )
-
-    pygame.draw.rect(
-        screen, PINK,
-        (185, 355, 710, 30),
-        border_radius=12
-    )
-
-    # Cake
-    pygame.draw.rect(
-        screen, WHITE,
-        (260, 305, 75, 45),
-        border_radius=8
-    )
-
-    pygame.draw.rect(
-        screen, DARK_PINK,
-        (260, 328, 75, 22)
-    )
-
-    pygame.draw.circle(
-        screen, PINK, (297, 300), 12
-    )
-
-    # Milkshake
     pygame.draw.polygon(
         screen, PINK,
-        [(365, 305), (425, 305),
-         (415, 355), (375, 355)]
+        [(370, 365), (550, 305), (690, 365), (510, 430)]
     )
 
-    pygame.draw.line(
-        screen, WHITE,
-        (395, 290), (405, 335), 5
+    # Cake display
+    pygame.draw.circle(screen, WHITE, (530, 350), 25)
+    pygame.draw.circle(screen, PINK, (530, 345), 19)
+    pygame.draw.circle(screen, GOLD, (530, 335), 7)
+
+    # Furniture
+    for item in furniture:
+        x, y = item
+        pygame.draw.circle(screen, PURPLE, (x, y), 22)
+
+def draw_fairy():
+    color = outfits[fairy_outfit % len(outfits)]
+
+    x, y = 490, 245
+
+    # Wings
+    wing_color = (210, 220, 255)
+    pygame.draw.ellipse(screen, wing_color, (x-35, y-5, 30, 55))
+    pygame.draw.ellipse(screen, wing_color, (x+5, y-5, 30, 55))
+
+    # Hair and head
+    pygame.draw.circle(screen, BROWN, (x, y-30), 25)
+    pygame.draw.circle(screen, (255, 220, 190), (x, y-27), 19)
+
+    pygame.draw.circle(screen, DARK, (x-7, y-27), 2)
+    pygame.draw.circle(screen, DARK, (x+7, y-27), 2)
+
+    # Outfit
+    pygame.draw.polygon(
+        screen, color,
+        [(x-17, y-7), (x+17, y-7),
+         (x+25, y+43), (x-25, y+43)]
     )
 
-    # Cupcake
-    pygame.draw.rect(
-        screen, LAVENDER,
-        (465, 325, 50, 30),
-        border_radius=8
-    )
+    pygame.draw.circle(screen, GOLD, (x, y+5), 5)
 
-    pygame.draw.circle(
-        screen, WHITE, (490, 315), 23
-    )
+def draw_customer(customer):
+    x, y, kind = customer
 
-    draw_customer()
+    if kind == "bunny":
+        pygame.draw.ellipse(screen, WHITE, (x-18, y-38, 12, 35))
+        pygame.draw.ellipse(screen, WHITE, (x+6, y-38, 12, 35))
+        color = WHITE
+    else:
+        pygame.draw.circle(screen, (255, 200, 200), (x, y-20), 22)
+        pygame.draw.polygon(
+            screen, DARK,
+            [(x-18, y-30), (x-15, y-55), (x, y-35)]
+        )
+        pygame.draw.polygon(
+            screen, DARK,
+            [(x+18, y-30), (x+15, y-55), (x, y-35)]
+        )
+        color = (255, 220, 200)
 
-    # Order card
-    pygame.draw.rect(
-        screen, WHITE,
-        (560, 145, 315, 65),
-        border_radius=15
-    )
+    pygame.draw.circle(screen, color, (x, y-20), 18)
+    pygame.draw.circle(screen, DARK, (x-6, y-20), 2)
+    pygame.draw.circle(screen, DARK, (x+6, y-20), 2)
+    pygame.draw.ellipse(screen, PURPLE, (x-18, y, 36, 35))
 
-    draw_text(
-        customer + " wants:",
-        575, 151, PURPLE, small
-    )
+def spawn_customer():
+    kind = random.choice(["bunny", "kitten"])
+    customers.append([-80, random.randint(340, 460), kind])
 
-    draw_text(
-        order,
-        575, 175, DARK_PINK, small
-    )
+def draw_interface():
+    pygame.draw.rect(screen, WHITE, (10, 10, 330, 85), border_radius=18)
+    draw_text(f"💗 Coins: {coins}", 25, 18)
+    draw_text(f"🏡 Room: {room_names[min(room-1, 2)]}", 25, 49, DARK, small)
 
-    # Food selection
-    draw_text("Choose an item to prepare:", 25, 155)
+    pygame.draw.rect(screen, WHITE, (10, 570, 980, 115), border_radius=20)
 
-    food_buttons = [
-        (pygame.Rect(20, 205, 225, 48), "Strawberry Cake"),
-        (pygame.Rect(20, 265, 225, 48), "Vanilla Cupcake"),
-        (pygame.Rect(20, 325, 225, 48), "Strawberry Milkshake"),
-        (pygame.Rect(20, 385, 225, 48), "Pink Cupcake")
+    buttons = [
+        ("CAFE", 25),
+        ("BAKE", 145),
+        ("INVENTORY", 265),
+        ("DECORATE", 405),
+        ("FAIRY", 565),
+        ("ROOMS", 700),
+        ("SAVE", 850)
     ]
 
-    for rect, name in food_buttons:
-        color = PURPLE if selected_product == name else DARK_PINK
-        draw_button(rect, name, color)
-
-    if selected_product:
-        draw_text(
-            "Prepared: " + selected_product,
-            265, 485, PURPLE, small
+    for label, x in buttons:
+        pygame.draw.rect(
+            screen, PINK,
+            (x, 600, 105, 48),
+            border_radius=12
         )
+        draw_text(label, x+8, 611, DARK, small)
 
-    draw_button(
-        pygame.Rect(560, 420, 280, 55),
-        "SERVE CUSTOMER!",
-        GREEN
-    )
+    draw_text(message, 360, 540, DARK, small)
 
+def draw_inventory():
+    screen.fill(PALE)
+    draw_text("🎒 Fairy Inventory", 330, 45, DARK, big)
 
-# FAIRY CUSTOMIZATION
-def draw_fairy_screen():
-    draw_background()
+    for i, (item, amount) in enumerate(inventory.items()):
+        draw_text(f"{item.title()}: {amount}", 300, 125+i*48)
 
-    draw_text("Customize Your Fairy!", 280, 130, PURPLE, big)
+def draw_baking():
+    screen.fill(PALE)
+    draw_text("🧁 Fairy Bakery", 330, 45, DARK, big)
+
+    draw_text("1 - Bake strawberry cake", 280, 150)
+    draw_text("2 - Bake pink cupcake", 280, 210)
+    draw_text("3 - Make strawberry milkshake", 280, 270)
+    draw_text("Each recipe needs ingredients!", 280, 350, DARK, small)
+
+def draw_fairy_room():
+    screen.fill(PALE)
+    draw_text("🧚 Customize Your Fairy", 300, 45, DARK, big)
 
     draw_fairy()
 
-    draw_button(
-        pygame.Rect(45, 425, 245, 55),
-        "Change Hair"
-    )
+    draw_text("Press 1-4 to change outfits", 330, 420)
+    draw_text("Press W to change wings", 330, 460)
 
-    draw_button(
-        pygame.Rect(325, 425, 245, 55),
-        "Change Outfit"
-    )
+def bake(recipe):
+    global message
 
-    draw_button(
-        pygame.Rect(605, 425, 245, 55),
-        "Change Wings"
-    )
+    if recipe == 1:
+        if inventory["strawberries"] >= 2 and inventory["flour"] >= 2:
+            inventory["strawberries"] -= 2
+            inventory["flour"] -= 2
+            inventory["cakes"] += 1
+            message = "A beautiful strawberry cake!"
 
-    draw_text(
-        "Create your magical look!",
-        325, 495, PURPLE, small
-    )
+        else:
+            message = "Not enough ingredients!"
 
+    elif recipe == 2:
+        if inventory["flour"] >= 1 and inventory["sugar"] >= 1:
+            inventory["flour"] -= 1
+            inventory["sugar"] -= 1
+            inventory["cupcakes"] += 1
+            message = "A delicious cupcake!"
 
-# FLOWER SHOP
-def draw_flowers():
-    draw_background()
+        else:
+            message = "Not enough ingredients!"
 
-    draw_text("Magical Flower Shop", 280, 130, PURPLE, big)
+    elif recipe == 3:
+        if inventory["strawberries"] >= 1 and inventory["milk"] >= 1:
+            inventory["strawberries"] -= 1
+            inventory["milk"] -= 1
+            inventory["milkshakes"] += 1
+            message = "A pink strawberry milkshake!"
 
-    draw_text(
-        "Buy flowers to decorate your cafe!",
-        270, 180, DARK_PINK
-    )
+        else:
+            message = "Not enough ingredients!"
 
-    flower_colors = [PINK, PURPLE, GOLD, GREEN]
+def serve_customer():
+    global coins, message
 
-    for i, color in enumerate(flower_colors):
-        x = 170 + i * 180
+    if not customers:
+        message = "Waiting for customers!"
+        return
 
-        draw_flower(x, 300, 35, color)
+    if inventory["cakes"] > 0:
+        inventory["cakes"] -= 1
+    elif inventory["cupcakes"] > 0:
+        inventory["cupcakes"] -= 1
+    elif inventory["milkshakes"] > 0:
+        inventory["milkshakes"] -= 1
+    else:
+        message = "Bake something first!"
+        return
 
-        pygame.draw.rect(
-            screen, GREEN,
-            (x - 7, 325, 14, 60),
-            border_radius=5
-        )
+    coins += 20
+    customers.pop(0)
+    message = "Customer served! +20 coins!"
 
-    draw_text(
-        f"Flowers owned: {flowers}",
-        350, 390, PURPLE
-    )
+def click_button(pos):
+    global mode, fairy_outfit, fairy_wings
+    global room, coins, message
 
-    draw_button(
-        pygame.Rect(300, 430, 300, 55),
-        "Buy Flower - 10 Coins"
-    )
+    x, y = pos
 
-    # Decorations in cafe
-    for i in range(flowers):
-        x = 250 + (i % 6) * 75
-        y = 480 - (i // 6) * 35
-        draw_flower(x, y, 12)
+    if y > 590:
+        if 20 < x < 130:
+            mode = "cafe"
+        elif 140 < x < 255:
+            mode = "bake"
+        elif 260 < x < 390:
+            mode = "inventory"
+        elif 400 < x < 550:
+            mode = "decorate"
+        elif 560 < x < 680:
+            mode = "fairy"
+        elif 690 < x < 820:
+            mode = "rooms"
+        elif 840 < x < 970:
+            save_game()
+            message = "Game saved! 💗"
 
+    elif mode == "cafe":
+        serve_customer()
 
-# CAFE SHOP
-def draw_shop():
-    draw_background()
+    elif mode == "decorate":
+        if coins >= 15:
+            coins -= 15
+            furniture.append((x, y))
+            message = "New decoration placed!"
 
-    draw_text("Fairy Cafe Shop", 310, 130, PURPLE, big)
+    elif mode == "rooms":
+        if room < 3 and coins >= room * 100:
+            coins -= room * 100
+            room += 1
+            message = "New room unlocked!"
 
-    draw_text(
-        "Upgrade your magical cafe!",
-        310, 185, DARK_PINK
-    )
-
-    draw_text(
-        f"Cafe level: {shop_level}",
-        360, 245, PURPLE
-    )
-
-    pygame.draw.rect(
-        screen, WHITE,
-        (250, 290, 400, 95),
-        border_radius=20
-    )
-
-    draw_text(
-        "Better cafe = bigger rewards!",
-        295, 305, DARK_PINK
-    )
-
-    draw_text(
-        "Upgrade price: " + str(shop_level * 30),
-        340, 345, PURPLE
-    )
-
-    draw_button(
-        pygame.Rect(300, 420, 300, 55),
-        "UPGRADE CAFE"
-    )
-
-
-# MENU
-def draw_menu():
-    draw_background()
-
-    draw_text("Fairy Bloom Menu", 300, 125, PURPLE, big)
-
-    menu_items = [
-        ("Strawberry Cake", 10),
-        ("Vanilla Cupcake", 8),
-        ("Strawberry Milkshake", 12),
-        ("Pink Cupcake", 8)
-    ]
-
-    for i, (name, price) in enumerate(menu_items):
-        y = 210 + i * 60
-
-        pygame.draw.rect(
-            screen, WHITE,
-            (190, y, 520, 48),
-            border_radius=12
-        )
-
-        draw_text(
-            name,
-            215, y + 10, DARK_PINK
-        )
-
-        draw_text(
-            str(price) + " coins",
-            570, y + 10, PURPLE
-        )
-
-    draw_text(
-        "Serve customers to earn coins!",
-        290, 475, PURPLE
-    )
-
-
-# CUSTOMER SYSTEM
-def new_customer():
-    global customer, order, selected_product, message
-
-    customer = random.choice(customer_types)
-    order = random.choice(products)
-    selected_product = None
-
-    message = customer + " has arrived!"
-
-
-# MAIN GAME
 async def main():
-    global coins, served, screen_name
-    global hair_index, outfit_index, wing_index
-    global flowers, shop_level
-    global selected_product, message
+    global mode, fairy_outfit, fairy_wings, message
+
+    load_game()
 
     running = True
+    spawn_timer = 0
 
     while running:
-
         for event in pygame.event.get():
 
             if event.type == pygame.QUIT:
+                save_game()
                 running = False
 
             if event.type == pygame.MOUSEBUTTONDOWN:
+                click_button(event.pos)
 
-                pos = event.pos
+            if event.type == pygame.KEYDOWN:
+                if mode == "bake":
+                    if event.key == pygame.K_1:
+                        bake(1)
+                    elif event.key == pygame.K_2:
+                        bake(2)
+                    elif event.key == pygame.K_3:
+                        bake(3)
 
-                # NAVIGATION
-                if pygame.Rect(15, 535, 155, 45).collidepoint(pos):
-                    screen_name = "cafe"
+                elif mode == "fairy":
+                    if pygame.K_1 <= event.key <= pygame.K_4:
+                        fairy_outfit = event.key - pygame.K_1
+                    elif event.key == pygame.K_w:
+                        fairy_wings = (fairy_wings + 1) % 4
 
-                elif pygame.Rect(185, 535, 155, 45).collidepoint(pos):
-                    screen_name = "fairy"
+        if mode == "cafe":
+            spawn_timer += 1
 
-                elif pygame.Rect(355, 535, 155, 45).collidepoint(pos):
-                    screen_name = "flowers"
+            if spawn_timer > 240 and len(customers) < 3:
+                spawn_customer()
+                spawn_timer = 0
 
-                elif pygame.Rect(525, 535, 155, 45).collidepoint(pos):
-                    screen_name = "shop"
+            for customer in customers:
+                customer[0] += 1
 
-                elif pygame.Rect(695, 535, 190, 45).collidepoint(pos):
-                    screen_name = "menu"
+                if customer[0] > 850:
+                    customer[0] = 850
 
-                # CAFE ACTIONS
-                elif screen_name == "cafe":
+        if mode == "cafe":
+            draw_room()
+            draw_fairy()
 
-                    food_buttons = [
-                        (pygame.Rect(20, 205, 225, 48), "Strawberry Cake"),
-                        (pygame.Rect(20, 265, 225, 48), "Vanilla Cupcake"),
-                        (pygame.Rect(20, 325, 225, 48), "Strawberry Milkshake"),
-                        (pygame.Rect(20, 385, 225, 48), "Pink Cupcake")
-                    ]
+            for customer in customers:
+                draw_customer(customer)
 
-                    for rect, name in food_buttons:
-                        if rect.collidepoint(pos):
-                            selected_product = name
-                            message = name + " prepared!"
+        elif mode == "inventory":
+            draw_inventory()
 
-                    if pygame.Rect(560, 420, 280, 55).collidepoint(pos):
+        elif mode == "bake":
+            draw_baking()
 
-                        if selected_product is None:
-                            message = "Choose food first!"
+        elif mode == "fairy":
+            draw_fairy_room()
 
-                        elif selected_product == order:
-                            reward = product_prices[order] + shop_level * 2
-                            coins += reward
-                            served += 1
+        elif mode == "decorate":
+            draw_room()
+            draw_text("Click the floor to place furniture (15 coins)", 240, 80)
 
-                            message = "YAY! You earned " + str(reward) + " coins!"
+        elif mode == "rooms":
+            screen.fill(PALE)
+            draw_text("🏡 Unlock New Rooms", 300, 45, DARK, big)
 
-                            new_customer()
+            for i, name in enumerate(room_names):
+                draw_text(
+                    f"{i+1}. {name} - {i*100} coins",
+                    280, 160+i*65
+                )
 
-                        else:
-                            message = "Oops! That isn't their order!"
-
-                # FAIRY CUSTOMIZATION
-                elif screen_name == "fairy":
-
-                    if pygame.Rect(45, 425, 245, 55).collidepoint(pos):
-                        hair_index = (hair_index + 1) % len(hair_colors)
-
-                    elif pygame.Rect(325, 425, 245, 55).collidepoint(pos):
-                        outfit_index = (outfit_index + 1) % len(outfit_colors)
-
-                    elif pygame.Rect(605, 425, 245, 55).collidepoint(pos):
-                        wing_index = (wing_index + 1) % len(wing_colors)
-
-                # FLOWER SHOP
-                elif screen_name == "flowers":
-
-                    if pygame.Rect(300, 430, 300, 55).collidepoint(pos):
-
-                        if coins >= 10:
-                            coins -= 10
-                            flowers += 1
-                            message = "You bought a flower!"
-                        else:
-                            message = "Not enough coins!"
-
-                # CAFE UPGRADES
-                elif screen_name == "shop":
-
-                    if pygame.Rect(300, 420, 300, 55).collidepoint(pos):
-
-                        price = shop_level * 30
-
-                        if coins >= price:
-                            coins -= price
-                            shop_level += 1
-                            message = "Cafe upgraded!"
-                        else:
-                            message = "You need more coins!"
-
-        # DRAW SCREENS
-        if screen_name == "cafe":
-            draw_cafe()
-
-        elif screen_name == "fairy":
-            draw_fairy_screen()
-
-        elif screen_name == "flowers":
-            draw_flowers()
-
-        elif screen_name == "shop":
-            draw_shop()
-
-        elif screen_name == "menu":
-            draw_menu()
-
-        draw_nav()
-
+        draw_interface()
         pygame.display.flip()
-
         clock.tick(60)
         await asyncio.sleep(0)
 
     pygame.quit()
-
 
 asyncio.run(main())
