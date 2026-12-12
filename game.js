@@ -758,8 +758,8 @@ function moveFairy() {
 
     const moving = moveX !== 0 || moveZ !== 0;
 
-    if (moving) {
-        const length = Math.hypot(moveX, moveZ);
+if (moving) {
+    const length = Math.hypot(moveX, moveZ);
 
         moveX /= length;
         moveZ /= length;
