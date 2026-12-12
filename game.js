@@ -765,10 +765,10 @@ function moveFairy() {
 // Animate legs while walking
 
 if (moving) {
-    const swing = Math.sin(Date.now() * 0.012) * 0.5;
+    const swing = Math.sin(Date.now() * 0.015) * 0.8;
 
-    fairyLegs[0].rotation.x = swing;
-    fairyLegs[1].rotation.x = -swing;
+    fairyLegs[0].rotation.z = swing;
+    fairyLegs[1].rotation.z = -swing;
 
 } else {
     fairyLegs[0].rotation.x = 0;
