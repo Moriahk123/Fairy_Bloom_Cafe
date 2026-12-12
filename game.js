@@ -247,7 +247,11 @@ const brown = material("#8e604e");
 // 🏡 3D CAFE FLOOR
 // =====================================
 
-function addBox(name, x, y, z, sx, sy, sz, mat) {
+function addBox(
+    name, x, y, z,
+    sx, sy, sz, mat,
+    parent = scene
+) {
     const mesh = new THREE.Mesh(
         new THREE.BoxGeometry(sx, sy, sz),
         mat
@@ -258,7 +262,7 @@ function addBox(name, x, y, z, sx, sy, sz, mat) {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
 
-    scene.add(mesh);
+    parent.add(mesh);
 
     return mesh;
 }
@@ -471,14 +475,14 @@ function createChair(x, z) {
         "Chair seat",
         0, 0.55, 0,
         0.9, 0.18, 0.9,
-        pink
+        pink, chair
     );
 
     addBox(
         "Chair back",
         0, 1.05, -0.38,
         0.9, 1, 0.15,
-        purple
+        purple, chair
     );
 
     for (const dx of [-0.32, 0.32]) {
@@ -487,9 +491,16 @@ function createChair(x, z) {
                 "Chair leg",
                 dx, 0.25, dz,
                 0.12, 0.5, 0.12,
-                wood
+                wood, chair
             );
         }
+    }
+
+    chair.position.set(x, 0, z);
+    scene.add(chair);
+
+    return chair;
+}
     }
 
     chair.position.set(x, 0, z);
