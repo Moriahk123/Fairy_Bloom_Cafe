@@ -568,20 +568,27 @@ const fairy = new THREE.Group();
 
 scene.add(fairy);
 
-// Legs
-addCylinder(
-    -0.18, 0.35, 0,
-    0.09, 0.6,
-    material("#f8d5bc"),
-    fairy
-);
+// =====================================
+// 🦵 ANIMATED FAIRY LEGS
+// =====================================
 
-addCylinder(
-    0.18, 0.35, 0,
-    0.09, 0.6,
-    material("#f8d5bc"),
-    fairy
-);
+const fairyLegs = [];
+
+for (const side of [-1, 1]) {
+    const leg = new THREE.Group();
+
+    addCylinder(
+        0, 0, 0,
+        0.09, 0.6,
+        material("#f8d5bc"),
+        leg
+    );
+
+    leg.position.set(side * 0.18, 0.35, 0);
+
+    fairy.add(leg);
+    fairyLegs.push(leg);
+}
 
 // Dress
 const dress = new THREE.Mesh(
@@ -755,7 +762,18 @@ function moveFairy() {
         -8,
         8
     );
+// Animate legs while walking
 
+if (moving) {
+    const swing = Math.sin(Date.now() * 0.012) * 0.5;
+
+    fairyLegs[0].rotation.x = swing;
+    fairyLegs[1].rotation.x = -swing;
+
+} else {
+    fairyLegs[0].rotation.x = 0;
+    fairyLegs[1].rotation.x = 0;
+}
     return moving;
 }
 
