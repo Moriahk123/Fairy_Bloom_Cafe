@@ -568,6 +568,7 @@ const fairy = new THREE.Group();
 
 scene.add(fairy);
 
+
 // =====================================
 // 🦵 ANIMATED FAIRY LEGS
 // =====================================
@@ -577,18 +578,24 @@ const fairyLegs = [];
 for (const side of [-1, 1]) {
     const leg = new THREE.Group();
 
-    addCylinder(
-        0, 0, 0,
-        0.09, 0.6,
-        material("#f8d5bc"),
-        leg
+    const legMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.6, 16),
+        material("#f8d5bc")
     );
 
+    // Hang the leg below its hip pivot
+    legMesh.position.y = -0.3;
+    legMesh.castShadow = true;
+
+    leg.add(legMesh);
+
+    // Position pivot at the hip
     leg.position.set(side * 0.18, 0.35, 0);
 
     fairy.add(leg);
     fairyLegs.push(leg);
 }
+
 
 // Dress
 const dress = new THREE.Mesh(
@@ -655,22 +662,34 @@ addSphere(
     fairy
 );
 
-// Arms
+
+// =====================================
+// 💗 ANIMATED FAIRY ARMS
+// =====================================
+
 const skin = material("#ffe0c9");
+const fairyArms = [];
 
-addCylinder(
-    -0.52, 1.65, 0,
-    0.1, 0.75,
-    skin,
-    fairy
-);
+for (const side of [-1, 1]) {
+    const arm = new THREE.Group();
 
-addCylinder(
-    0.52, 1.65, 0,
-    0.1, 0.75,
-    skin,
-    fairy
-);
+    const armMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.075, 0.75, 16),
+        skin
+    );
+
+    armMesh.position.y = -0.375;
+    armMesh.castShadow = true;
+
+    arm.add(armMesh);
+
+    // Shoulder pivot
+    arm.position.set(side * 0.42, 1.95, 0);
+
+    fairy.add(arm);
+    fairyArms.push(arm);
+}
+
 
 // =====================================
 // 🦋 FAIRY WINGS
@@ -725,29 +744,47 @@ window.addEventListener("keyup", (event) => {
     keys[event.key.toLowerCase()] = false;
 });
 
+
+let walkTime = 0;
+let fairyMoving = false;
+
 function moveFairy() {
+    let moveX = 0;
+    let moveZ = 0;
 
-    let moving = false;
+    if (keys["w"] || keys["arrowup"]) moveZ -= 1;
+    if (keys["s"] || keys["arrowdown"]) moveZ += 1;
+    if (keys["a"] || keys["arrowleft"]) moveX -= 1;
+    if (keys["d"] || keys["arrowright"]) moveX += 1;
 
-    if (keys["w"] || keys["arrowup"]) {
-        fairy.position.z -= moveSpeed;
-        moving = true;
+    const moving = moveX !== 0 || moveZ !== 0;
+
+    if (moving) {
+        const length = Math.hypot(moveX, moveZ);
+
+        moveX /= length;
+        moveZ /= length;
+
+        fairy.position.x += moveX * moveSpeed;
+        fairy.position.z += moveZ * moveSpeed;
+
+        // Face the direction of movement
+        fairy.rotation.y = Math.atan2(moveX, moveZ);
     }
 
-    if (keys["s"] || keys["arrowdown"]) {
-        fairy.position.z += moveSpeed;
-        moving = true;
-    }
+    fairy.position.x = THREE.MathUtils.clamp(
+        fairy.position.x, -8, 8
+    );
 
-    if (keys["a"] || keys["arrowleft"]) {
-        fairy.position.x -= moveSpeed;
-        moving = true;
-    }
+    fairy.position.z = THREE.MathUtils.clamp(
+        fairy.position.z, -8, 8
+    );
 
-    if (keys["d"] || keys["arrowright"]) {
-        fairy.position.x += moveSpeed;
-        moving = true;
-    }
+    fairyMoving = moving;
+
+    return moving;
+}
+
 
     // Keep fairy inside the cafe
 
@@ -810,18 +847,55 @@ function changeWings() {
 
 const fairyStartY = fairy.position.y;
 
-function animateFairy(time) {
-    fairyFloat = Math.sin(time * 0.002) * 0.12;
+function animateFairy(time, moving) {
+    if (moving) {
+        walkTime += 0.14;
 
-    fairy.position.y = fairyStartY + fairyFloat;
+        const swing = Math.sin(walkTime) * 0.65;
 
-    wingFlap = Math.sin(time * 0.008) * 0.15;
+        // Opposite leg movement
+        fairyLegs[0].rotation.x = swing;
+        fairyLegs[1].rotation.x = -swing;
+
+        // Arms swing opposite to legs
+        fairyArms[0].rotation.x = -swing * 0.7;
+        fairyArms[1].rotation.x = swing * 0.7;
+
+        // Gentle walking bounce
+        fairy.position.y =
+            fairyStartY + Math.abs(Math.sin(walkTime * 2)) * 0.045;
+
+    } else {
+        // Relaxed standing position
+        fairyLegs.forEach(leg => {
+            leg.rotation.x = THREE.MathUtils.damp(
+                leg.rotation.x, 0, 10, 1 / 60
+            );
+        });
+
+        fairyArms.forEach(arm => {
+            arm.rotation.x = THREE.MathUtils.damp(
+                arm.rotation.x, 0, 10, 1 / 60
+            );
+        });
+
+        fairy.position.y = THREE.MathUtils.damp(
+            fairy.position.y,
+            fairyStartY,
+            8,
+            1 / 60
+        );
+    }
+
+    // Wing animation
+    const wingFlap = Math.sin(time * 0.008) * 0.15;
 
     wings.forEach((wing, index) => {
         wing.rotation.z =
             (index === 0 ? -1 : 1) * wingFlap;
     });
 }
+
 
 // =====================================
 // 🐰 CUSTOMER CHARACTERS
@@ -1603,9 +1677,9 @@ function animate(time) {
         spawnCustomer();
     }
 
-moveFairy();
+const moving = moveFairy();
 
-animateFairy(time);
+animateFairy(time, moving);
 animateCustomers();
 
 renderer.render(scene, camera);
