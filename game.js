@@ -464,39 +464,12 @@ function createTable(x, z) {
     return table;
 }
 
-// =====================================
-// 🪑 CHAIRS
-// =====================================
+
+ // =====================================
+ // 🪑 CHAIRS
+ // =====================================
 
 function createChair(x, z) {
-    const chair = new THREE.Group();
-
-    addBox(
-        "Chair seat",
-        0, 0.55, 0,
-        0.9, 0.18, 0.9,
-        pink, chair
-    );
-
-    addBox(
-        "Chair back",
-        0, 1.05, -0.38,
-        0.9, 1, 0.15,
-        purple, chair
-    );
-
-    for (const dx of [-0.32, 0.32]) {
-        for (const dz of [-0.32, 0.32]) {
-            addBox(
-                "Chair leg",
-                dx, 0.25, dz,
-                0.12, 0.5, 0.12,
-                wood, chair
-            );
-        }
-    }
-
-    function createChair(x, z) {
     const chair = new THREE.Group();
 
     addBox(
