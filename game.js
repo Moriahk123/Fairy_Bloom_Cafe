@@ -748,10 +748,6 @@ window.addEventListener("keyup", (event) => {
 let walkTime = 0;
 let fairyMoving = false;
 
-
-let walkTime = 0;
-let fairyMoving = false;
-
 function moveFairy() {
     let moveX = 0;
     let moveZ = 0;
@@ -773,16 +769,6 @@ function moveFairy() {
         fairy.position.z += moveZ * moveSpeed;
 
         fairy.rotation.y = Math.atan2(moveX, moveZ);
-
-        walkTime += 0.14;
-
-        const swing = Math.sin(walkTime) * 0.65;
-
-        fairyLegs[0].rotation.x = swing;
-        fairyLegs[1].rotation.x = -swing;
-
-        fairyArms[0].rotation.x = -swing * 0.7;
-        fairyArms[1].rotation.x = swing * 0.7;
 
         fairy.position.y =
             fairyStartY + Math.abs(Math.sin(walkTime * 2)) * 0.045;
@@ -1239,9 +1225,9 @@ window.addEventListener("keydown", (event) => {
     if (event.key === "4") changeOutfit(3);
 
 
-    if (event.key.toLowerCase() === "s") {
-        saveGame();
-    }
+if (event.key.toLowerCase() === "p") {
+    saveGame();
+}
 });
 
 // =====================================
