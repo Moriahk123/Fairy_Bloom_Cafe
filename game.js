@@ -690,7 +690,6 @@ for (const side of [-1, 1]) {
     fairyArms.push(arm);
 }
 
-
 // =====================================
 // 🦋 FAIRY WINGS
 // =====================================
@@ -849,21 +848,22 @@ function animateFairy(time, moving) {
         wing.rotation.z =
             (index === 0 ? -1 : 1) * flap;
     });
-}
+    
+    // Animated fairy arms
+    if (moving) {
+        fairyArms[0].rotation.x = -0.4;
+        fairyArms[1].rotation.x = 0.4;
+    } else {
+        fairyArms.forEach(arm => {
+            arm.rotation.x = THREE.MathUtils.damp(
+                arm.rotation.x,
+                0,
+                8,
+                1 / 60
+            );
+        });
+    }
 
-// Animated arms
-if (moving) {
-    fairyArms[0].rotation.x = -0.4;
-    fairyArms[1].rotation.x = 0.4;
-} else {
-    fairyArms.forEach(arm => {
-        arm.rotation.x = THREE.MathUtils.damp(
-            arm.rotation.x,
-            0,
-            8,
-            1 / 60
-        );
-    });
 }
 
 // =====================================
